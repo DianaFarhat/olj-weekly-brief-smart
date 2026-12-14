@@ -1,0 +1,103 @@
+# Weekly Analytics Brief, SMART version (OLJ + OT) -- runs weekly-report-smart/weekly_report.ipynb on GitHub and keeps the Word files.
+# (52-week rows for countries / channel types, and the "What moved and why" appendix.)
+# Put this file in the repo at:  .github/workflows/weekly-smart-brief.yml
+#
+# Secrets (repo -> Settings -> Secrets and variables -> Actions -> New repository secret), the same names as in Colab:
+#   CMS_API_KEY   the CMS API key
+#   MATOMO_TOKEN  the Matomo token
+#   GA4_SA_KEY    the whole service-account key file (JSON) -- also used for Drive, Sheets and Search Console
+#
+# PART 1 of 2. Runs every Monday morning on its own, or by hand: Actions -> "Weekly brief (smart)" -> Run workflow.
+# The briefs are under the run's "Artifacts" (kept 30 days), with Claude_translations_<week>.txt and the week's saved data.
+# PART 2 ("Weekly brief (smart): add translations", weekly-smart-translations.yml) adds Claude's answer in a few minutes.
+
+name: Weekly brief (smart)
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"          # Mondays 05:17 UTC = 07:17 Beirut in winter, 08:17 in summer
+  workflow_dispatch:
+    inputs:
+      weeks_to_report:
+        description: "Weeks to build (2 = also the week before, e.g. after a week off)"
+        type: choice
+        options: ["1", "2", "3", "4"]
+        default: "1"
+      week_end:
+        description: "Last week to build: its Sunday as YYYY-MM-DD (empty = the last full week)"
+        type: string
+        required: false
+        default: ""
+      claude_answer:
+        description: "Claude's translation answer, if you already have it (usually empty: part 2 adds it later)"
+        type: string
+        required: false
+        default: ""
+
+# Only one run at a time: two runs writing the suspected-traffic log together could overwrite each other's verdicts.
+# A second run waits for the first instead of starting -- the SAME group as the other weekly workflow, so the two
+# never run at the same time. (Also avoid running the monthly in Colab at the same time.)
+concurrency:
+  group: suspected-traffic-log
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240           # a normal run is ~20-30 min; a full re-check of stored waves can take much longer
+    defaults:
+      run:
+        working-directory: weekly-report-smart
+
+    steps:
+      - name: Get the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: .github/workflows/weekly-smart-brief.yml
+
+      - name: Install packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install jupyter nbconvert ipykernel pandas numpy scipy pyarrow matplotlib python-docx requests \
+                      google-api-python-client google-auth google-auth-oauthlib google-analytics-data
+
+      - name: Run the weekly brief
+        env:
+          CMS_API_KEY:     ${{ secrets.CMS_API_KEY }}
+          MATOMO_TOKEN:    ${{ secrets.MATOMO_TOKEN }}
+          GA4_SA_KEY:      ${{ secrets.GA4_SA_KEY }}
+          # the options above (passed as env vars, never pasted into the command)
+          WEEKS_TO_REPORT: ${{ inputs.weeks_to_report || '1' }}
+          REPORT_WEEK_END: ${{ inputs.week_end }}
+          CLAUDE_ANSWER:   ${{ inputs.claude_answer }}
+          # the "More weeks" cell reads the notebook from here
+          BRIEF_NOTEBOOK:  ${{ github.workspace }}/weekly-report-smart/weekly_report.ipynb
+          MPLBACKEND: Agg
+        run: |
+          jupyter nbconvert --to notebook --execute weekly_report.ipynb \
+            --output weekly_report.executed.ipynb \
+            --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3
+
+      - name: Keep the briefs
+        if: always()               # the executed notebook is kept even when a cell fails, to see what went wrong
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-smart-brief-${{ github.run_number }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            weekly-report-smart/*.docx
+            weekly-report-smart/Claude_translations_*.txt
+            weekly-report-smart/CMS paywall report*.json
+            weekly-report-smart/Reader rule review*.csv
+            weekly-report-smart/weekly_report.executed.ipynb
+            weekly-report-smart/brief_state_*.pkl
+            weekly-report-smart/brief_sparklines/**

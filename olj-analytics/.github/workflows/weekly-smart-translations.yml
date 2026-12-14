@@ -1,0 +1,102 @@
+# Weekly brief: add translations -- PART 2 of 2. Takes part 1's saved data, adds Claude's answer (★ notes + English
+# titles) and rebuilds the Word files. Nothing is fetched from Matomo, GA4 or the CMS, and the suspected-traffic log is
+# never touched: a couple of minutes.
+# Put this file in the repo at:  .github/workflows/weekly-smart-translations.yml   (next to weekly-smart-brief.yml)
+#
+# How: after part 1, download Claude_translations_<week>.txt from its Artifacts, send it on claude.ai, copy Claude's
+# WHOLE answer, then Actions -> "Weekly brief (smart): add translations" -> Run workflow -> paste it.
+# Several weeks in part 1 (weeks_to_report 2+): paste each week's answer one after another.
+
+name: "Weekly brief (smart): add translations"
+
+on:
+  workflow_dispatch:
+    inputs:
+      claude_answer:
+        description: "Claude's whole answer (with its ```json block)"
+        type: string
+        required: true
+      part1_run_id:
+        description: "Part 1's run ID (empty = the latest successful 'Weekly brief (smart)' run)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read                    # to download part 1's artifacts
+
+jobs:
+  translations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: weekly-report-smart
+
+    steps:
+      - name: Get the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: .github/workflows/weekly-smart-translations.yml
+
+      - name: Install packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install jupyter nbconvert ipykernel pandas numpy scipy pyarrow matplotlib python-docx requests \
+                      google-api-python-client google-auth google-auth-oauthlib google-analytics-data
+
+      - name: Get part 1's saved data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.part1_run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --workflow weekly-smart-brief.yml --status success --limit 1 \
+                     --json databaseId --jq '.[0].databaseId')
+          fi
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "::error::No successful 'Weekly brief (smart)' run found -- run part 1 first"; exit 1
+          fi
+          echo "Using part 1's run $RUN_ID"
+          gh run download "$RUN_ID" --dir ../part1
+          shopt -s nullglob globstar
+          states=(../part1/**/brief_state_*.pkl)
+          if [ ${#states[@]} -eq 0 ]; then
+            echo "::error::Run $RUN_ID has no brief_state_<week>.pkl -- was it run with the current notebook?"; exit 1
+          fi
+          cp "${states[@]}" .
+          for d in ../part1/*/brief_sparklines; do cp -r "$d" .; done
+          ls -la brief_state_*.pkl
+
+      - name: Add the translations and rebuild the briefs
+        env:
+          BRIEF_MODE: translations
+          CLAUDE_ANSWER: ${{ inputs.claude_answer }}
+          # the settings cell checks the credentials are there (nothing is fetched with them in this mode)
+          CMS_API_KEY:  ${{ secrets.CMS_API_KEY }}
+          MATOMO_TOKEN: ${{ secrets.MATOMO_TOKEN }}
+          GA4_SA_KEY:   ${{ secrets.GA4_SA_KEY }}
+          BRIEF_NOTEBOOK: ${{ github.workspace }}/weekly-report-smart/weekly_report.ipynb
+          MPLBACKEND: Agg
+        run: |
+          jupyter nbconvert --to notebook --execute weekly_report.ipynb \
+            --output weekly_report.translations.ipynb \
+            --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3
+
+      - name: Keep the briefs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-smart-translated-${{ github.run_number }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            weekly-report-smart/*.docx
+            weekly-report-smart/weekly_report.translations.ipynb

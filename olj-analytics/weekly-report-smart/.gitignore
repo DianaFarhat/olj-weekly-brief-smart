@@ -1,0 +1,16 @@
+# files a run produces (the workflows keep them as Artifacts) -- and keys, never in the repo
+service_account.json
+oauth_client_secret.json
+token.json
+*.docx
+*.xlsx
+Claude_translations_*.txt
+CMS paywall report*.json
+Reader rule review*.csv
+brief_state_*.pkl
+brief_sparklines/
+*.executed.ipynb
+*.translations.ipynb
+*.csv
+*.parquet
+.ipynb_checkpoints/
