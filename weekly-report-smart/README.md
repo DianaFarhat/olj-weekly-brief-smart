@@ -9,8 +9,8 @@ The Weekly Analytics Brief (OLJ + OT), smart version:
 | File | What it is |
 |---|---|
 | `weekly_report.ipynb` | the brief (also runs in Colab) |
-| `../.github/workflows/weekly-smart-brief.yml` | **Part 1**, "Weekly brief (smart)": every Monday 07:17 Beirut (winter), or by hand |
-| `../.github/workflows/weekly-smart-translations.yml` | **Part 2**, "Weekly brief (smart): add translations": by hand, with Claude's answer |
+| `matomo_referrers_52w.ipynb` | OLJ's social networks and referring websites over the last 53 weeks, Matomo + GA4 (also runs in Colab) |
+| `../.github/workflows/weekly-smart-brief.yml` | "Weekly brief (smart)", the only workflow: every Monday 07:17 Beirut (winter), or by hand. Two jobs side by side: the briefs, and the 53-week referrers pull |
 
 Workflows have to live in the repo's top-level `.github/workflows` folder (GitHub ignores them anywhere else); they
 point at this folder.
@@ -20,9 +20,9 @@ point at this folder.
 **Secrets** (repo Settings → Secrets and variables → Actions): `CMS_API_KEY`, `MATOMO_TOKEN`, `GA4_SA_KEY`, and
 `GEMINI_API_KEY` (free: [aistudio.google.com](https://aistudio.google.com) → Get API key) for automatic translations.
 
-**Each week**: part 1 runs on Monday → Artifacts: the briefs, already translated by Gemini (★ notes + English titles).
-Nothing to do by hand. **Fallback** (no `GEMINI_API_KEY`, or the run log shows `✗ ERROR [Gemini]`): send
-`Claude_translations_<week>.txt` from the Artifacts on claude.ai → Actions → "Weekly brief (smart): add translations" →
-paste Claude's whole answer → translated briefs in that run's Artifacts.
+**Each week**: the workflow runs on Monday → Artifacts: the briefs, already translated by Gemini (★ notes + English
+titles), and `olj-referrers-52w-<run>` (the referrers zip). Nothing to do by hand. **Fallback** (no `GEMINI_API_KEY`, or
+the run log shows `✗ ERROR [Gemini]`): send `Claude_translations_<week>.txt` from the Artifacts on claude.ai, then run
+"Weekly brief (smart)" again with Claude's whole answer in the "claude_answer" box.
 
-Part 1 shares its "one run at a time" group with the other weekly workflow: both write the same suspected-traffic log.
+The workflow shares its "one run at a time" group with the other weekly workflow: both write the same suspected-traffic log.
