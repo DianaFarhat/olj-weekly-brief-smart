@@ -1,0 +1,58 @@
+# OLJ referrers, 52 weeks -- runs weekly-report-smart/matomo_referrers_52w.ipynb on GitHub (Matomo + GA4) and keeps the zip.
+# Social networks, referring websites and channel types from Matomo, and GA4's sessions by channel / source / medium,
+# for the same Monday-to-Sunday weeks. Read-only on both: it changes nothing in Matomo, GA4 or the repo.
+#
+# Secrets: the same as the weekly brief -- MATOMO_TOKEN and GA4_SA_KEY.
+# Run: Actions -> "OLJ referrers, 52 weeks" -> Run workflow (pick the branch). It also runs by itself when this file or
+# the notebook is pushed. The zip is under the run's "Artifacts" (kept 14 days): send it to Claude.
+
+name: OLJ referrers, 52 weeks
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - weekly-report-smart/matomo_referrers_52w.ipynb
+      - .github/workflows/referrers-52w.yml
+
+permissions:
+  contents: read
+
+jobs:
+  referrers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: weekly-report-smart
+    steps:
+      - name: Get the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install packages
+        run: pip install jupyter nbconvert ipykernel pandas requests google-auth google-analytics-data
+
+      - name: Run the notebook (Matomo + GA4)
+        env:
+          MATOMO_TOKEN: ${{ secrets.MATOMO_TOKEN }}
+          GA4_SA_KEY:   ${{ secrets.GA4_SA_KEY }}
+        run: |
+          jupyter nbconvert --to notebook --execute matomo_referrers_52w.ipynb \
+            --output matomo_referrers_52w.executed.ipynb \
+            --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3
+
+      - name: Keep the zip
+        if: always()               # the executed notebook is kept even when a cell fails, to see what went wrong
+        uses: actions/upload-artifact@v4
+        with:
+          name: olj-referrers-52w-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            weekly-report-smart/matomo_referrers_52w.zip
+            weekly-report-smart/matomo_referrers_52w.executed.ipynb
