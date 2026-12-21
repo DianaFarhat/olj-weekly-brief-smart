@@ -10,7 +10,7 @@ The Weekly Analytics Brief (OLJ + OT), smart version:
 |---|---|
 | `weekly_report.ipynb` | the brief (also runs in Colab) |
 | `matomo_referrers_52w.ipynb` | OLJ's social networks and referring websites over the last 53 weeks, Matomo + GA4 (also runs in Colab) |
-| `../.github/workflows/weekly-smart-brief.yml` | "Weekly brief (smart)", the only workflow: every Monday 07:17 Beirut (winter), or by hand. Two jobs side by side: the briefs, and the 53-week referrers pull |
+| `../.github/workflows/weekly-smart-brief.yml` | "Weekly brief (smart) v2", the only workflow: every Monday 07:17 Beirut (winter), or by hand. Two jobs side by side: the briefs, and the 53-week referrers pull |
 
 Workflows have to live in the repo's top-level `.github/workflows` folder (GitHub ignores them anywhere else); they
 point at this folder.
@@ -23,6 +23,6 @@ point at this folder.
 **Each week**: the workflow runs on Monday → Artifacts: the briefs, already translated by Gemini (★ notes + English
 titles), and `olj-referrers-52w-<run>` (the referrers zip). Nothing to do by hand. **Fallback** (no `GEMINI_API_KEY`, or
 the run log shows `✗ ERROR [Gemini]`): send `Claude_translations_<week>.txt` from the Artifacts on claude.ai, then run
-"Weekly brief (smart)" again with Claude's whole answer in the "claude_answer" box.
+"Weekly brief (smart) v2" again with Claude's whole answer in the "claude_answer" box.
 
 The workflow shares its "one run at a time" group with the other weekly workflow: both write the same suspected-traffic log.
