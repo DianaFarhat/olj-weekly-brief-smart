@@ -101,6 +101,7 @@ jobs:
             weekly-report-smart/*.docx
             weekly-report-smart/Claude_translations_*.txt
             weekly-report-smart/Gemini_translations_*.json
+            weekly-report-smart/CMS content sample.json
             weekly-report-smart/CMS paywall report*.json
             weekly-report-smart/Reader rule review*.csv
             weekly-report-smart/weekly_report.executed.ipynb
