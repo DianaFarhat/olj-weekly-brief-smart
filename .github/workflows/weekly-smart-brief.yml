@@ -22,6 +22,8 @@ name: Weekly brief (smart) v2
 run-name: "Weekly brief (smart) v2 · ${{ github.ref_name }}"
 
 on:
+  push:
+    tags: ["run-brief-*"]          # a pushed tag named run-brief-<anything> starts a full run on that commit (default options)
   schedule:
     - cron: "17 5 * * 1"          # Mondays 05:17 UTC = 07:17 Beirut in winter, 08:17 in summer
   workflow_dispatch:
