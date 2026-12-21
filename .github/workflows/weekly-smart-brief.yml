@@ -6,10 +6,13 @@
 #   CMS_API_KEY   the CMS API key
 #   MATOMO_TOKEN  the Matomo token
 #   GA4_SA_KEY    the whole service-account key file (JSON) -- also used for Drive, Sheets and Search Console
+#   GEMINI_API_KEY  a free Gemini API key (aistudio.google.com -> Get API key): translations done automatically.
+#                   Without it the briefs are built without the translation notes, and part 2 works as before.
 #
 # PART 1 of 2. Runs every Monday morning on its own, or by hand: Actions -> "Weekly brief (smart)" -> Run workflow.
-# The briefs are under the run's "Artifacts" (kept 30 days), with Claude_translations_<week>.txt and the week's saved data.
-# PART 2 ("Weekly brief (smart): add translations", weekly-smart-translations.yml) adds Claude's answer in a few minutes.
+# The briefs are under the run's "Artifacts" (kept 30 days) -- with GEMINI_API_KEY set, already translated.
+# PART 2 ("Weekly brief (smart): add translations", weekly-smart-translations.yml) is only the manual fallback now:
+# no Gemini key, or Gemini failed -> send Claude_translations_<week>.txt on claude.ai and paste the answer there.
 
 name: Weekly brief (smart)
 
@@ -74,6 +77,7 @@ jobs:
           CMS_API_KEY:     ${{ secrets.CMS_API_KEY }}
           MATOMO_TOKEN:    ${{ secrets.MATOMO_TOKEN }}
           GA4_SA_KEY:      ${{ secrets.GA4_SA_KEY }}
+          GEMINI_API_KEY:  ${{ secrets.GEMINI_API_KEY }}
           # the options above (passed as env vars, never pasted into the command)
           WEEKS_TO_REPORT: ${{ inputs.weeks_to_report || '1' }}
           REPORT_WEEK_END: ${{ inputs.week_end }}
@@ -96,6 +100,7 @@ jobs:
           path: |
             weekly-report-smart/*.docx
             weekly-report-smart/Claude_translations_*.txt
+            weekly-report-smart/Gemini_translations_*.json
             weekly-report-smart/CMS paywall report*.json
             weekly-report-smart/Reader rule review*.csv
             weekly-report-smart/weekly_report.executed.ipynb

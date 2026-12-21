@@ -5,6 +5,7 @@ token.json
 *.docx
 *.xlsx
 Claude_translations_*.txt
+Gemini_translations_*.json
 CMS paywall report*.json
 Reader rule review*.csv
 brief_state_*.pkl

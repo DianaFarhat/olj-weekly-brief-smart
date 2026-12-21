@@ -15,9 +15,14 @@ The Weekly Analytics Brief (OLJ + OT), smart version:
 Workflows have to live in the repo's top-level `.github/workflows` folder (GitHub ignores them anywhere else); they
 point at this folder.
 
-**Secrets** (repo Settings → Secrets and variables → Actions): `CMS_API_KEY`, `MATOMO_TOKEN`, `GA4_SA_KEY`.
+**Top 10 articles** come from **GA4** (web + app views by article ID), the same ranking the translations use.
 
-**Each week**: part 1 runs on Monday → Artifacts: briefs + `Claude_translations_<week>.txt` → send it on claude.ai →
-Actions → "Weekly brief (smart): add translations" → paste Claude's whole answer → translated briefs in that run's Artifacts.
+**Secrets** (repo Settings → Secrets and variables → Actions): `CMS_API_KEY`, `MATOMO_TOKEN`, `GA4_SA_KEY`, and
+`GEMINI_API_KEY` (free: [aistudio.google.com](https://aistudio.google.com) → Get API key) for automatic translations.
+
+**Each week**: part 1 runs on Monday → Artifacts: the briefs, already translated by Gemini (★ notes + English titles).
+Nothing to do by hand. **Fallback** (no `GEMINI_API_KEY`, or the run log shows `✗ ERROR [Gemini]`): send
+`Claude_translations_<week>.txt` from the Artifacts on claude.ai → Actions → "Weekly brief (smart): add translations" →
+paste Claude's whole answer → translated briefs in that run's Artifacts.
 
 Part 1 shares its "one run at a time" group with the other weekly workflow: both write the same suspected-traffic log.

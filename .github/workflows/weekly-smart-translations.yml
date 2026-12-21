@@ -1,4 +1,6 @@
-# Weekly brief: add translations -- PART 2 of 2. Takes part 1's saved data, adds Claude's answer (★ notes + English
+# Weekly brief: add translations -- PART 2 of 2. ONLY NEEDED WITHOUT GEMINI: with the GEMINI_API_KEY secret, part 1
+# already adds the translations on its own. Use this when there's no key, or Gemini failed that week.
+# Takes part 1's saved data, adds Claude's answer (★ notes + English
 # titles) and rebuilds the Word files. Nothing is fetched from Matomo, GA4 or the CMS, and the suspected-traffic log is
 # never touched: a couple of minutes.
 # Put this file in the repo at:  .github/workflows/weekly-smart-translations.yml   (next to weekly-smart-brief.yml)
