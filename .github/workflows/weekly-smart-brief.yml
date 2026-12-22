@@ -23,7 +23,7 @@ run-name: "Weekly brief (smart) v2 · ${{ github.ref_name }}"
 
 on:
   push:
-    tags: ["run-brief-*"]          # a pushed tag named run-brief-<anything> starts a full run on that commit (default options)
+    tags: ["run-brief-*", "run-referrers-*"]   # run-brief-<x>: a full run on that commit (default options); run-referrers-<x>: only the referrers job
   schedule:
     - cron: "17 5 * * 1"          # Mondays 05:17 UTC = 07:17 Beirut in winter, 08:17 in summer
   workflow_dispatch:
@@ -48,7 +48,7 @@ on:
 # A second run waits for the first instead of starting -- the SAME group as the other weekly workflow, so the two
 # never run at the same time. (Also avoid running the monthly in Colab at the same time.)
 concurrency:
-  group: suspected-traffic-log
+  group: ${{ startsWith(github.ref_name, 'run-referrers-') && 'referrers-only' || 'suspected-traffic-log' }}   # referrers-only runs don't touch the log
   cancel-in-progress: false
 
 permissions:
@@ -56,6 +56,7 @@ permissions:
 
 jobs:
   brief:
+    if: ${{ !startsWith(github.ref_name, 'run-referrers-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240           # a normal run is ~20-30 min; a full re-check of stored waves can take much longer
     defaults:
