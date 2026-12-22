@@ -7,16 +7,21 @@
 #   MATOMO_TOKEN  the Matomo token
 #   GA4_SA_KEY    the whole service-account key file (JSON) -- also used for Drive, Sheets and Search Console
 #   GEMINI_API_KEY  a free Gemini API key (aistudio.google.com -> Get API key): translations done automatically.
-#                   Without it the briefs are built without the translation notes, and part 2 works as before.
+#                   Without it the briefs are built without the translation notes (fallback below).
 #
-# PART 1 of 2. Runs every Monday morning on its own, or by hand: Actions -> "Weekly brief (smart)" -> Run workflow.
+# The only workflow: runs every Monday morning on its own, or by hand: Actions -> "Weekly brief (smart) v2" -> Run workflow.
 # The briefs are under the run's "Artifacts" (kept 30 days) -- with GEMINI_API_KEY set, already translated.
-# PART 2 ("Weekly brief (smart): add translations", weekly-smart-translations.yml) is only the manual fallback now:
-# no Gemini key, or Gemini failed -> send Claude_translations_<week>.txt on claude.ai and paste the answer there.
+# Fallback (no Gemini key, or the log shows "✗ ERROR [Gemini]"): send Claude_translations_<week>.txt on claude.ai, then
+# run this workflow again with Claude's whole answer in the "claude_answer" box.
 
-name: Weekly brief (smart)
+name: Weekly brief (smart) v2
+# v2 = this version: GA4 top 10, Gemini translations, CMS titles and LIVE tags.
+# Each run is labelled with the version and the branch it ran from, so a run of the old version (main) is easy to spot.
+run-name: "Weekly brief (smart) v2 · ${{ github.ref_name }}"
 
 on:
+  push:
+    tags: ["run-brief-*"]   # run-brief-<x>: a full run on that commit (default options)
   schedule:
     - cron: "17 5 * * 1"          # Mondays 05:17 UTC = 07:17 Beirut in winter, 08:17 in summer
   workflow_dispatch:
@@ -32,7 +37,7 @@ on:
         required: false
         default: ""
       claude_answer:
-        description: "Claude's translation answer, if you already have it (usually empty: part 2 adds it later)"
+        description: "Claude's translation answer: only when Gemini failed (usually empty)"
         type: string
         required: false
         default: ""
@@ -101,8 +106,10 @@ jobs:
             weekly-report-smart/*.docx
             weekly-report-smart/Claude_translations_*.txt
             weekly-report-smart/Gemini_translations_*.json
+            weekly-report-smart/CMS content sample.json
             weekly-report-smart/CMS paywall report*.json
             weekly-report-smart/Reader rule review*.csv
             weekly-report-smart/weekly_report.executed.ipynb
             weekly-report-smart/brief_state_*.pkl
             weekly-report-smart/brief_sparklines/**
+
