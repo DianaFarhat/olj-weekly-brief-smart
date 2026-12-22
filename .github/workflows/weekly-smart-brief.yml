@@ -11,19 +11,17 @@
 #
 # The only workflow: runs every Monday morning on its own, or by hand: Actions -> "Weekly brief (smart) v2" -> Run workflow.
 # The briefs are under the run's "Artifacts" (kept 30 days) -- with GEMINI_API_KEY set, already translated.
-# The same run also pulls OLJ's referrers over the last 53 weeks (matomo_referrers_52w.ipynb: Matomo + GA4, read-only),
-# in a second job next to the brief: its zip is the "olj-referrers-52w-<run>" artifact. One failing doesn't stop the other.
 # Fallback (no Gemini key, or the log shows "✗ ERROR [Gemini]"): send Claude_translations_<week>.txt on claude.ai, then
 # run this workflow again with Claude's whole answer in the "claude_answer" box.
 
 name: Weekly brief (smart) v2
-# v2 = this version: GA4 top 10, Gemini translations, CMS titles and LIVE tags, and the 53-week referrers job.
+# v2 = this version: GA4 top 10, Gemini translations, CMS titles and LIVE tags.
 # Each run is labelled with the version and the branch it ran from, so a run of the old version (main) is easy to spot.
 run-name: "Weekly brief (smart) v2 · ${{ github.ref_name }}"
 
 on:
   push:
-    tags: ["run-brief-*", "run-referrers-*"]   # run-brief-<x>: a full run on that commit (default options); run-referrers-<x>: only the referrers job
+    tags: ["run-brief-*"]   # run-brief-<x>: a full run on that commit (default options)
   schedule:
     - cron: "17 5 * * 1"          # Mondays 05:17 UTC = 07:17 Beirut in winter, 08:17 in summer
   workflow_dispatch:
@@ -48,7 +46,7 @@ on:
 # A second run waits for the first instead of starting -- the SAME group as the other weekly workflow, so the two
 # never run at the same time. (Also avoid running the monthly in Colab at the same time.)
 concurrency:
-  group: ${{ startsWith(github.ref_name, 'run-referrers-') && 'referrers-only' || 'suspected-traffic-log' }}   # referrers-only runs don't touch the log
+  group: suspected-traffic-log
   cancel-in-progress: false
 
 permissions:
@@ -56,7 +54,6 @@ permissions:
 
 jobs:
   brief:
-    if: ${{ !startsWith(github.ref_name, 'run-referrers-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240           # a normal run is ~20-30 min; a full re-check of stored waves can take much longer
     defaults:
@@ -116,42 +113,3 @@ jobs:
             weekly-report-smart/brief_state_*.pkl
             weekly-report-smart/brief_sparklines/**
 
-  referrers:                       # OLJ social networks and referring websites, 53 weeks, Matomo + GA4 (read-only)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: weekly-report-smart
-
-    steps:
-      - name: Get the repo
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install packages
-        run: pip install jupyter nbconvert ipykernel pandas requests google-auth google-analytics-data
-
-      - name: Run the referrers notebook (Matomo + GA4)
-        env:
-          MATOMO_TOKEN:    ${{ secrets.MATOMO_TOKEN }}
-          GA4_SA_KEY:      ${{ secrets.GA4_SA_KEY }}
-          REPORT_WEEK_END: ${{ inputs.week_end }}     # the same last week as the brief (empty = the last full week)
-        run: |
-          jupyter nbconvert --to notebook --execute matomo_referrers_52w.ipynb \
-            --output matomo_referrers_52w.executed.ipynb \
-            --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3
-
-      - name: Keep the zip
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: olj-referrers-52w-${{ github.run_number }}
-          retention-days: 30
-          if-no-files-found: warn
-          path: |
-            weekly-report-smart/matomo_referrers_52w.zip
-            weekly-report-smart/matomo_referrers_52w.executed.ipynb
