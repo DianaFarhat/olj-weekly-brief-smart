@@ -1,0 +1,30 @@
+# TEMPORARY (delete after use): app downloads by day, hour and source, GA4 only, read-only.
+name: "TMP app downloads"
+on:
+  push:
+    tags: ["run-tmp-downloads-*"]
+permissions:
+  contents: read
+jobs:
+  downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: weekly-report-smart
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas google-auth google-analytics-data
+      - name: Pull app downloads from GA4
+        env:
+          GA4_SA_KEY: ${{ secrets.GA4_SA_KEY }}
+        run: python tmp_app_downloads.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tmp-app-downloads-${{ github.run_number }}
+          retention-days: 3
+          path: weekly-report-smart/tmp_app_downloads.zip
